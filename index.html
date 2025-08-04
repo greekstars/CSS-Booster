@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body, html {
+    height: 100%;
+    margin: 0;
+    background: #121212;
+    color: #eee;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .container {
+    max-width: 700px;
+    width: 100%;
+    background: #1e1e1e;
+    border-radius: 10px;
+    padding: 2rem;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.7);
+  }
+  h1 {
+    margin-top: 0;
+    margin-bottom: 0.3rem;
+    font-weight: 700;
+  }
+  p.desc {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    color: #aaa;
+    font-size: 0.9rem;
+  }
+  label {
+    display: block;
+    margin-bottom: 0.3rem;
+    font-weight: 600;
+  }
+  textarea {
+    width: 100%;
+    height: 250px;
+    background: #2c2c2c;
+    border: none;
+    border-radius: 6px;
+    padding: 1rem;
+    color: #eee;
+    font-family: monospace;
+    font-size: 14px;
+    resize: vertical;
+  }
+  input[type="file"] {
+    margin-top: 0.3rem;
+    color: #ddd;
+  }
+  button {
+    margin-top: 1rem;
+    width: 100%;
+    padding: 14px 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    background: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.25s ease;
+    user-select: none;
+  }
+  button:hover:not(:disabled) {
+    background: #357ABD;
+  }
+  button:disabled {
+    background: #555;
+    cursor: not-allowed;
+  }
+  pre {
+    margin-top: 1.5rem;
+    background: #121212;
+    border: 1px solid #333;
+    padding: 1rem;
+    border-radius: 6px;
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-family: monospace;
+    font-size: 14px;
+    color: #d1d1d1;
+  }
+  .download-btn {
+    margin-top: 1rem;
+    background: #27ae60;
+  }
+  .download-btn:hover {
+    background: #1e874b;
+  }
+  .flex-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-top: 1rem;
+  }
+  .flex-row label {
+    margin-bottom: 0;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>CSS Booster, a QuickCSS lag reducer.</h1>
+  <p class="desc">Paste your QuickCSS script or import a .css file containing it. This tool cleans unused lines and fixes tooltip colors for less lag. Please remember that this always doesnt work on some themes.</p>
+
+  <label for="inputCSS">Paste your QuickCSS code here:</label>
+  <textarea id="inputCSS" spellcheck="false" placeholder="Paste your QuickCSS here..."></textarea>
+
+  <div class="flex-row">
+    <label for="fileInput">Or import a QuickCSS text file:</label>
+    <input type="file" id="fileInput" accept=".txt,text/plain" />
+  </div>
+
+  <button id="cleanBtn">Clean CSS</button>
+
+  <pre id="outputCSS" aria-live="polite" aria-label="Cleaned CSS Output"></pre>
+
+  <button id="downloadBtn" class="download-btn" style="display:none;">Download File</button>
+</div>
+
+<script>
+const inputCSS = document.getElementById('inputCSS');
+const outputCSS = document.getElementById('outputCSS');
+const cleanBtn = document.getElementById('cleanBtn');
+const fileInput = document.getElementById('fileInput');
+const downloadBtn = document.getElementById('downloadBtn');
+
+function cleanQuickCSS(input) {
+  const lines = input.split('\n');
+
+  let outputLines = [];
+  let foundMainImport = false;
+
+  for (let line of lines) {
+    line = line.trim();
+
+    if (line.startsWith('/**') || line.startsWith('* @') || line.startsWith('*/') || line.startsWith('*')) {
+      continue;
+    }
+
+    if (line.startsWith('@import')) {
+      if (!foundMainImport && line.includes('source.css') && !line.includes('addons/material-you')) {
+        outputLines.push(line);
+        foundMainImport = true;
+      }
+      continue;
+    }
+
+    if (
+      line.startsWith('--accent-text-color') ||
+      line.startsWith('--alert-text-color') ||
+      line.startsWith('--warning-text-color')
+    ) {
+      continue;
+    }
+    if (line.startsWith('--tooltip-color')) {
+      const fixed = line.replace(/hsl\(/, 'hsla(');
+      outputLines.push(fixed);
+      continue;
+    }
+
+    if (line === '') continue;
+
+    outputLines.push(line);
+  }
+
+  return outputLines.join('\n');
+}
+
+function updateOutput(css) {
+  outputCSS.textContent = css || 'No valid CSS found or input was empty.';
+  if(css) {
+    downloadBtn.style.display = 'block';
+    downloadBtn.disabled = false;
+  } else {
+    downloadBtn.style.display = 'none';
+  }
+}
+
+cleanBtn.addEventListener('click', () => {
+  const cleanedCSS = cleanQuickCSS(inputCSS.value);
+  updateOutput(cleanedCSS);
+});
+
+fileInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const text = reader.result;
+    inputCSS.value = text;
+    const cleaned = cleanQuickCSS(text);
+    updateOutput(cleaned);
+  };
+  reader.readAsText(file);
+
+  cleanBtn.disabled = true;
+});
+
+inputCSS.addEventListener('input', () => {
+  cleanBtn.disabled = false;
+  downloadBtn.style.display = 'none';
+  outputCSS.textContent = '';
+  fileInput.value = null; 
+});
+
+// File Download
+downloadBtn.addEventListener('click', () => {
+  const blob = new Blob([outputCSS.textContent], {type: 'text/css'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'BoostedCSS.css';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+</script>
+ 
+</body>
+</html>
